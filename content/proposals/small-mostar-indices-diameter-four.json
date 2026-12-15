@@ -1,0 +1,17 @@
+{
+  "id": "small-mostar-indices-diameter-four",
+  "title": "Which small Mostar indices occur at diameter four in arbitrarily large bipartite graphs?",
+  "statement": "Let $G$ be a finite, simple, connected bipartite graph. Write $d$ for shortest-path distance and $\\operatorname{diam}(G)$ for the maximum distance between two vertices. For each edge $uv$, let $a(u,v)$ count the vertices $w$ for which $d(w,u)$ is strictly smaller than $d(w,v)$. Define\n$$\n\\operatorname{Mo}(G)=\\sum_{uv\\in E(G)} |a(u,v)-a(v,u)|.\n$$\n\nDetermine the subset of $\\{4,6,8,10,12,14\\}$ consisting of those $p$ for which, for every integer $B\\ge 1$, there exists such a graph $G$ with at least $B$ vertices, $\\operatorname{diam}(G)=4$ and $\\operatorname{Mo}(G)=p$.\n\nA classification must give arbitrarily large examples for each included value and an upper bound on the order for each excluded value. The question concerns diameter exactly four.",
+  "why_open": "We authored the first two references, Papers II and IV of the Mostar series, with AI assistance. They are research manuscripts. We welcome independent scrutiny of the question and the cited results.\n\nSection 7.1 of the first reference (December 2026) asks which positive even indices below 16 occur at diameter four in unbounded order. Its Theorem 1 gives examples at every sufficiently large even order for each fixed even index at least 16. Section 16 of the second reference also identifies the small fixed indices as a gap. The original inverse problem in the third reference asks about occurrence without these size and diameter conditions.\n\nThe value 2 can be excluded directly. At odd order every edge contributes at least one, and diameter four requires at least four edges. At even order every contribution is even, so exactly one edge would contribute two. The contribution equals the absolute difference of the sums of distances from its endpoints to all vertices. The exceptional edge must therefore be a bridge, since the sums agree along every other edge. Its two components have sizes $a$ and $a+2$. If $a=1$ the graph has only four vertices. Otherwise the bridge endpoint on the smaller side has an internal neighbor. On that internal edge the endpoint is closer to itself and all $a+2$ vertices across the bridge, contradicting zero contribution.\n\nWe found no classification of the remaining six values in our search for fixed-index constructions in bipartite graphs of diameter four.",
+  "references": [
+    "https://ethduke.github.io/mostar-fixed-index/#sec7",
+    "https://ethduke.github.io/mostar-unrestricted/constructions.html#sec16",
+    "https://arxiv.org/abs/2312.13083"
+  ],
+  "fields": [
+    "Graph Theory",
+    "Combinatorics"
+  ],
+  "year": 2026,
+  "proposer": "ethduke"
+}
