@@ -68,9 +68,44 @@ statement so that checking the file does not require importing any open problem.
   Integrality already implies the lower bound 3852 even at zero cycles.
   `ryser_of_certificate` is **conditional**.
 
-The missing step is an explicit construction of the system and a proof of
-`System.Valid` for every eligible matrix. In particular Lean has yet to
-connect the profiles, shape and orbit multiplicities to the grouped equations,
-check coverage and all residual inequalities using the 4,711 weights, and
-match the cycle equation to the row-pair count. The Python
-checker remains necessary. Uniqueness also requires a separate formal proof.
+## Enumeration and certificate replay in Lean
+
+The Lean 4.33.1 kernel checks these coverage results without trusting the
+executable, Python, or an external pattern list.
+
+* `Coverage.lean` proves by induction that adding a column commutes with row
+  relabeling and with a permutation of the old columns. It proves that
+  sorting, removing duplicates and choosing a representative preserve coverage.
+* `MatrixCoverage.lean` starts from `Lambda A 4`. For every list of up to five
+  distinct column indices, `matrix_coverage` proves that its restriction is
+  related by row and column permutations to a member of `level`. Columns with
+  equal entries can have different indices.
+* `Counts.lean` proves `hist_coverage`, `transition_coverage` and
+  `profile_coverage`. The latter applies the orbit theorem to the transpose
+  and shows that the distinguished full mask survives relabeling.
+
+To replay, use a Mathlib environment with this directory on LEAN_PATH.
+For example, from a compatible Mathlib project set D to the absolute path
+of this directory and run the following in a shell.
+
+    export LEAN_PATH="$(lake env printenv LEAN_PATH):$D"
+    cd "$D"
+    for f in RyserProof Orbit Coverage MatrixCoverage Counts; do
+      lean -o "$f.olean" "$f.lean" || exit 1
+    done
+    lean --run Check13.lean weights.json
+
+`Orbit.lean` supplies the shared generators. `Check13.lean` reads the 4,711
+integer weights, recomputes all 20 minima and fails if the counts or minima
+differ. The fifth stage generated 33,670 extensions and retained 5,421
+representatives. The profile check used 93 representatives. The replay
+reproduced all the minima in Section 5.
+
+**Proof boundary.** The replay is a Lean program. Its successful exit does
+not produce a proof term for the concrete inequalities. The kernel coverage
+theorems show that representatives exist. It remains to prove that the
+computed residuals are invariant under relabeling, derive the grouped
+coefficients and cycle equation from the matrix counts, and check the
+actual weighted inequalities in the kernel. The minimum theorem remains
+conditional on `System.Valid`. Uniqueness up to permutations also needs a
+formal classification argument.
