@@ -90,7 +90,7 @@ of this directory and run the following in a shell.
 
     export LEAN_PATH="$(lake env printenv LEAN_PATH):$D"
     cd "$D"
-    for f in RyserProof Orbit Coverage MatrixCoverage Counts Check13 Residual TestMin Literal SmallLevels Low LevelThree UpperN CycleEquation Baseline Transition3 Pieces Lemmas Combine TPart0 TPart1 TPart2 TPart3 TPart4 TPart5 TPart6 TPart7 TPart8 TPart9 TPart10 TPart11 T3 Blocks FourthData Parents0 Parents1 Parents2 Parents3 Parents4 Parents5 Merge4 ShapeBound Shapes0 Shapes1 Shapes2 ProfData Profile0 Profile1 Profile2 Assemble4 Min4 Remaining; do
+    for f in RyserProof Orbit Coverage MatrixCoverage Counts Check13 Residual TestMin Literal SmallLevels Low LevelThree UpperN CycleEquation Baseline Transition3 Pieces Lemmas Combine TPart0 TPart1 TPart2 TPart3 TPart4 TPart5 TPart6 TPart7 TPart8 TPart9 TPart10 TPart11 T3 Blocks FourthData Parents0 Parents1 Parents2 Parents3 Parents4 Parents5 Merge4 ShapeBound Shapes0 Shapes1 Shapes2 ProfData Profile0 Profile1 Profile2 Assemble4 Min4 Shift Flows Net Selections Rectangles Marked MarkSum RectCancel LargeT List4 T4Proof LPart0 LPart1 LPart2 LPart3 LPart4 LPart5 LPart6 LPart7 LPart8 LPart9 LPart10 LPart11 LPart12 LPart13 LPart14 LPart15 LPart16 LPart17 T4 Bits Bits2 View Drop Canon Invariant Extension ShapeCancel Subs ProfileSum Stars Cancellation Remaining; do
       lean -j 1 -o "$f.olean" "$f.lean" || exit 1
     done
     lean --run Check13.lean weights.json
@@ -105,19 +105,16 @@ reproduced all the minima in Section 5.
 ## Concrete reduction and proof boundary
 
 The most specific theorem is `Ryser13.Replay.conditional_minimum` in
-`Remaining.lean`. It uses the input in this directory. Two hypotheses remain.
+`Remaining.lean`. It uses the input in this directory. Only the following finite checks remain.
 
-1. `Remaining` asks for four concrete minima. These are T4 through T6 and F5. The Lean executable reproduces each. They still need proof terms.
-2. For every eligible A, prove `net A + net A.transpose = 0`. This is the
-   remaining weighted counting identity. It includes invariance under the
-   choice of representatives, the grouped multiplicities and cancellations.
+`Remaining` asks for three concrete minima. These are T5, T6 and F5. The Lean executable reproduces each. They still need proof terms.
 
-The kernel checks the other 16 minima directly.
+The kernel checks the other 17 minima directly.
 
 | Family | Kernel-checked minima | Files |
 | --- | --- | --- |
 | Histograms | N0–N6 | Low.lean, UpperN.lean |
-| Transitions | T0–T3 | Low.lean, T3.lean and its imports |
+| Transitions | T0–T4 | Low.lean, T3.lean, T4.lean and its imports |
 | Restrictions | F1–F4 | Low.lean, LevelThree.lean, Min4.lean |
 | Profiles | P | Min4.lean |
 
@@ -155,3 +152,33 @@ deduplicating the combined outputs yields precisely the list used in Min4.
 The Shapes modules check 326 residuals in batches of five. The Profile
 modules check each of the 93 full-mask profiles individually. Assemble4 and
 Min4 combine the inequalities and verify witnesses for both exact minima.
+
+## Transition and rectangle cancellation
+
+LargeT, List4, T4Proof and the LPart modules check all 771 inputs for
+T4. The build uses one proof per input. Use one Lean worker per process
+to keep memory bounded. Each LPart file is independent after LargeT.
+
+Shift and Flows identify the enlarged and complementary histograms and
+establish both weighted edge identities. Net telescopes the transition
+terms across sizes zero through six. Selections proves the multiplicity
+formula for arbitrary row choices. Rectangles, Marked, MarkSum and RectCancel
+apply it to both rectangle families, including the exclusion of the marked
+row. The kernel now proves both cancellations under transposition.
+
+## Weighted cancellation
+
+`Ryser13.Replay.cancellation` in Cancellation.lean proves
+`∀ A, Lambda A 4 → Balance cert A`. It has no minimum assumptions.
+
+Bits through Invariant show how each representative describes a reordering
+of the restriction. Deleting a bit removes its column. The canonical key
+and the smallest row label among tied permutations are independent of the
+ordering. Extension and ShapeCancel use these facts to telescope the
+restriction weights over sizes one through five.
+
+Subs and ProfileSum account for the subsets of each neighborhood, including
+multiplicity when masks repeat. Stars counts full supports and their marked
+deletions. The only terms left in one orientation are the difference between
+the full support rewards for the transpose and those for the original matrix.
+They cancel on adding the two orientations.
