@@ -90,7 +90,7 @@ of this directory and run the following in a shell.
 
     export LEAN_PATH="$(lake env printenv LEAN_PATH):$D"
     cd "$D"
-    for f in RyserProof Orbit Coverage MatrixCoverage Counts Check13 Residual TestMin Literal SmallLevels Low LevelThree UpperN CycleEquation Baseline Transition3 Pieces Lemmas Combine TPart0 TPart1 TPart2 TPart3 TPart4 TPart5 TPart6 TPart7 TPart8 TPart9 TPart10 TPart11 T3 Blocks FourthData Parents0 Parents1 Parents2 Parents3 Parents4 Parents5 Merge4 ShapeBound Shapes0 Shapes1 Shapes2 ProfData Profile0 Profile1 Profile2 Assemble4 Min4 Shift Flows Net Selections Rectangles Marked MarkSum RectCancel LargeT List4 T4Proof LPart0 LPart1 LPart2 LPart3 LPart4 LPart5 LPart6 LPart7 LPart8 LPart9 LPart10 LPart11 LPart12 LPart13 LPart14 LPart15 LPart16 LPart17 T4 Bits Bits2 View Drop Canon Invariant Extension ShapeCancel Subs ProfileSum Stars Cancellation Remaining; do
+    for f in RyserProof Orbit Coverage MatrixCoverage Counts Check13 Residual TestMin Literal SmallLevels Low LevelThree UpperN CycleEquation Baseline Transition3 Pieces Lemmas Combine TPart0 TPart1 TPart2 TPart3 TPart4 TPart5 TPart6 TPart7 TPart8 TPart9 TPart10 TPart11 T3 Blocks FourthData Parents0 Parents1 Parents2 Parents3 Parents4 Parents5 Merge4 ShapeBound Shapes0 Shapes1 Shapes2 ProfData Profile0 Profile1 Profile2 Assemble4 Min4 Shift Flows Net Selections Rectangles Marked MarkSum RectCancel LargeT List4 T4Proof LPart0 LPart1 LPart2 LPart3 LPart4 LPart5 LPart6 LPart7 LPart8 LPart9 LPart10 LPart11 LPart12 LPart13 LPart14 LPart15 LPart16 LPart17 T4 Bits Bits2 View Drop Canon Invariant Extension ShapeCancel Subs ProfileSum Stars Cancellation LargeFive ListFive T5Proof FivePart0 FivePart1 FivePart2 FivePart3 FivePart4 FivePart5 FivePart6 FivePart7 FivePart8 FivePart9 FivePart10 FivePart11A FivePart11B FivePart11 FivePart12A FivePart12B FivePart12 FivePart13 FivePart14A FivePart14B FivePart14 FivePart15A FivePart15B FivePart15 FivePart16 FivePart17A FivePart17B FivePart17 T5 Latin Frame Unique Sharp Remaining; do
       lean -j 1 -o "$f.olean" "$f.lean" || exit 1
     done
     lean --run Check13.lean weights.json
@@ -107,14 +107,14 @@ reproduced all the minima in Section 5.
 The most specific theorem is `Ryser13.Replay.conditional_minimum` in
 `Remaining.lean`. It uses the input in this directory. Only the following finite checks remain.
 
-`Remaining` asks for three concrete minima. These are T5, T6 and F5. The Lean executable reproduces each. They still need proof terms.
+`Remaining` asks for two concrete minima. These are T6 and F5. The Lean executable reproduces each. They still need proof terms.
 
-The kernel checks the other 17 minima directly.
+The kernel checks the other 18 minima directly.
 
 | Family | Kernel-checked minima | Files |
 | --- | --- | --- |
 | Histograms | N0–N6 | Low.lean, UpperN.lean |
-| Transitions | T0–T4 | Low.lean, T3.lean, T4.lean and its imports |
+| Transitions | T0–T5 | Low.lean, T3.lean, T4.lean, T5.lean and its imports |
 | Restrictions | F1–F4 | Low.lean, LevelThree.lean, Min4.lean |
 | Profiles | P | Min4.lean |
 
@@ -142,8 +142,7 @@ bypasses the earlier abstract `System.Valid` interface.
 
 `TestMin.lean` proves that a successful Boolean test implies all 20 minimum
 equalities. `RunTest.lean` evaluates that test as a diagnostic. Executing it
-supplies no proof term. Uniqueness up to permutations would additionally
-require a formal classification argument.
+supplies no proof term. Unique.lean now proves the classification independently of the minima.
 
 
 The four-column proof splits by the 30 three-column representatives.
@@ -182,3 +181,21 @@ multiplicity when masks repeat. Stars counts full supports and their marked
 deletions. The only terms left in one orientation are the difference between
 the full support rewards for the transpose and those for the original matrix.
 They cancel on adding the two orientations.
+
+## Five-column transitions and equality
+
+T5 checks the 1,187 transition inputs, including a witness attaining the
+minimum. The FivePart files split these computations into independent
+proofs. Files ending in A and B are checked before their parent module.
+
+Latin, Frame and Unique classify the designs. Choose a line at infinity,
+label the three remaining lines through each of its four points, and use
+two pencils to index the nine affine points. The other two pencils give
+orthogonal Latin squares of order three. Normalizing the squares gives
+the same incidence relation for every design. The theorem
+`Ryser13.Geometry.unique` proves equivalence by independent row and column
+permutations. `per_eq` proves invariance of the permanent under them.
+
+Sharp derives the quantitative bound and equality case from the minima.
+`Ryser13.Replay.conditional_sharp` in Remaining.lean uses the same two
+remaining checks as the minimum theorem.

@@ -1,3 +1,5 @@
+import T5
+import Sharp
 import Cancellation
 import T4
 import Min4
@@ -10,10 +12,9 @@ namespace Ryser13.Replay
 open Orbit Check13
 
 -- Every residual inequality in a family is covered by its minimum.
--- These three minima have only been evaluated by the executable.
+-- These two minima have only been evaluated by the executable.
 structure Remaining : Prop where
-  T : ∀ s, 5 ≤ s → s ≤ 6 →
-    ((transitions s).map (fun p => step cert s p.1 p.2)).min? = some (tf s)
+  T : ((transitions 6).map (fun p => step cert 6 p.1 p.2)).min? = some (tf 6)
   F : ((level 5).map (shape cert 5)).min? = some (ff 5)
 
 theorem assemble (rem : Remaining) : Minima cert := by
@@ -35,7 +36,9 @@ theorem assemble (rem : Remaining) : Minima cert := by
     · exact lowT2
     · exact t3
     · exact t4
-    · exact rem.T s h hs
+    · rcases (show s = 5 ∨ s = 6 by omega) with rfl|rfl
+      · exact t5
+      · exact rem.T
   · intro k hl hk
     rcases (show k = 1 ∨ k = 2 ∨ k = 3 ∨ 4 ≤ k by omega) with rfl|rfl|rfl|h
     · exact lowF1
@@ -49,5 +52,11 @@ theorem assemble (rem : Remaining) : Minima cert := by
 theorem conditional_minimum (rem : Remaining) :
     ∃ D : Mat, IsDesign D 4 1 ∧ ∀ A : Mat, Lambda A 4 → per D ≤ per A :=
   minimum (assemble rem) cancellation
+
+theorem conditional_sharp (rem : Remaining) {A : Mat} (ha : Lambda A 4) :
+    50 * per A ≥ 50 * 3852 + 37 * cycles A ∧
+    (50 * per A = 50 * 3852 + 37 * cycles A ↔ Geometry.Equivalent A plane) :=
+  sharp_of_checks (assemble rem) ha
 end Ryser13.Replay
+#print axioms Ryser13.Replay.conditional_sharp
 #print axioms Ryser13.Replay.conditional_minimum
