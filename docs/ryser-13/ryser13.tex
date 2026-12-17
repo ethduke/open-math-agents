@@ -1,0 +1,158 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in,top=0.95in,bottom=0.96in,headheight=15pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,xcolor,hyperref}
+\definecolor{ink}{HTML}{11344D}
+\definecolor{accent}{HTML}{006960}
+\hypersetup{colorlinks=true,urlcolor=accent,linkcolor=accent,pdftitle={The minimum permanent at order thirteen and line sum four}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\pagestyle{myheadings}
+\markright{\small\sffamily\color{accent}COMBINATORICS\quad / \quad COMPUTER-ASSISTED PROOF\hfill Research draft \quad}
+\newcommand{\sect}[1]{\par\medskip{\large\sffamily\bfseries\color{ink}#1}\par}
+\newcommand{\sub}[1]{\par\smallskip{\sffamily\bfseries\color{accent}#1}\par}
+\newcommand{\per}{\operatorname{per}}
+\newcommand{\wt}{\operatorname{wt}}
+\newcommand{\rev}{\operatorname{rev}}
+\newcommand{\key}[1]{\texttt{#1}}
+\newcommand{\bin}[2]{\binom{#1}{#2}}
+\newcommand{\pg}{\mathrm{PG}(2,3)}
+\raggedbottom
+\begin{document}
+{\sffamily\color{accent}17 DECEMBER 2026 \quad / \quad DRAFT FOR INDEPENDENT REVIEW\par}
+\vspace{5pt}
+{\huge\sffamily\bfseries\color{ink}The minimum permanent at order thirteen\\[3pt] and line sum four\par}
+\vspace{4pt}
+Let $A$ be a $13\times13$ zero-one matrix with four ones in each row and column. Write $C$ for the number of all-one two-by-two submatrices, counted by unordered pairs of rows and of columns. Equivalently, $C$ counts four-cycles in the bipartite incidence graph.
+
+\textbf{Theorem.} With the integer certificate specified on page 5,
+\[
+ \boxed{\displaystyle\per A\ \ge\ 3852+\frac{37}{50}C.}
+\]
+The minimum is 3852. It is attained precisely by the incidence matrix of the projective plane of order three, up to independent row and column permutations.
+
+This proves the $(13,4,1)$ case of Ryser's design conjecture. In graph terms it minimizes the number of perfect matchings in a simple four-regular bipartite graph on two parts of size thirteen. Repeated rows or columns are allowed. The case of line sum nine concerns a different permanent [3].
+
+\sect{1 \quad How the certificate works}
+For a column set $S$ let $d_i$ be its number of ones in row $i$. The sign formula [1] gives
+\begin{equation}
+ \per A=\sum_{|S|\le6}2(-1)^{|S|}\prod_{i=1}^{13}(2-d_i).
+ \tag{1}
+\end{equation}
+Indeed, assign independent uniform signs to the columns. Multiply the thirteen signed row sums and the thirteen column signs. In expectation only terms using each column an odd number of times remain. Each column must then occur once. If $S$ is the set of negative signs, the row sums are $2(2-d_i)$. Pairing complementary sign choices proves (1).
+
+The product in (1) depends only on the histogram of the $d_i$. Histograms lose information. For example, they need not determine the possible histograms on deleting one column. We keep the restrictions to up to five columns, including their entire incidence patterns. We relate these to the histograms by counting the same deletions in both descriptions.
+
+Pages 2--4 give identities between counts. Page 5 checks a weighted sum of these identities by finite enumeration of local data. The check uses integer arithmetic throughout. The only inputs are \key{verify.py} and \key{weights.json}. The earlier censuses of complete matrices play no role in the proof.
+
+\newpage
+\sect{2 \quad Subsets and one additional column}
+Every count below is averaged over $A$ and $A^{\mathsf T}$. This preserves (1) and $C$. It allows us to interchange the two sides of a counting identity. Individual counts need only be nonnegative.
+
+\sub{Histograms}
+For $0\le s\le6$, let $N_{s,h}$ count subsets of $s$ columns with $h_j$ rows of degree $j$ in the subset, $0\le j\le4$. Necessarily $\sum h_j=13$, $\sum jh_j=4s$, and $h_j=0$ for $j>s$. We have the identities \key{n} and \key{C}
+\[
+ \sum_h N_{s,h}=\bin{13}{s},\qquad
+ \sum_h\bin{h_2}{2}N_{2,h}=C.
+\]
+The objective coefficient of $N_{s,h}$ is $c_{s,h}=2(-1)^s\prod_j(2-j)^{h_j}$, using $0^0=1$. All other variables have coefficient zero.
+
+\sub{Transitions}
+Let $T_{s,h,x}$ count pairs $(S,b)$, where $S$ contributes to $N_{s,h}$ and $b$ is a column outside $S$. Of the four rows incident with $b$, let $x_j$ have degree $j$ in $S$. Then $x=(x_0,\ldots,x_3)$, $0\le x_j\le h_j$, and $\sum x_j=4$. Degree four is impossible in these rows. Appending $b$ gives
+\[
+ g_j=h_j+x_{j-1}-x_j,\qquad x_{-1}=x_4=0.
+\]
+For each $s,h$ count the possible $b$, then count them with a distinguished incident row of degree $j$ in $S$. This gives \key{out} and \key{edge}
+\[
+ \sum_x T_{s,h,x}=(13-s)N_{s,h},\qquad
+ \sum_x x_j T_{s,h,x}=(4-j)h_jN_{s,h}.
+\]
+For $s<6$, group transitions by the enlarged histogram $g$. Distinguishing the column to delete, with or without an incident row of degree $j$ in the enlarged set, gives \key{in} and \key{back}
+\[
+ \sum_{h,x\,:\,h\to g}T_{s,h,x}=(s+1)N_{s+1,g},\quad
+ \sum_{h,x\,:\,h\to g}x_{j-1}T_{s,h,x}=jg_jN_{s+1,g}.
+\]
+At $s=6$ keep $b$ and take as the new subset the six columns outside $S\cup\{b\}$. This involution gives \key{sym}
+\[
+ T_{6,h,x}=T_{6,\rev(g),\rev(x)}.
+\]
+Here $\rev$ reverses a tuple. In each row incident with $b$, the two six-sets jointly contain exactly three ones. The smaller pair $(h,x)$ in lexicographic order has positive sign in the identity.
+
+\newpage
+\sect{3 \quad Rectangles and neighborhoods}
+\sub{Rectangles with and without a marked incidence}
+Choose $s$ columns and $t$ rows, with $2\le s,t\le6$. Count choices by their total $w$ of ones. Given $h$, selecting $a_j$ rows of each degree gives multiplicity $\prod_j\bin{h_j}{a_j}$ with $t=\sum a_j$ and $w=\sum ja_j$. Write $B(h;t,w)$ for the sum of these multiplicities. The \key{rect} identity for $s<t$ is
+\[
+ \sum_h B(h;t,w)N_{s,h}-\sum_g B(g;s,w)N_{t,g}=0.
+\]
+Use the same definition of $B$ for any list of degree counts, including a shorter list.
+
+For \key{mark}, take $1\le s,t\le6$. Mark a column $b$ outside the $s$ columns and a row $i$ outside the $t$ rows, with $A_{ib}=1$. Let $j$ be the degree of $i$ in the selected columns and $q$ the degree of $b$ in the selected rows. Given a transition $(h,x)$, the multiplicity at these parameters and rectangle sum $w$ is
+\[
+ x_j\sum_{u+v=w} B(x-e_j;q,u)\,B(h-\bar x;t-q,v),
+\]
+where $\bar x=(x,0)$ and $e_j$ is the coordinate vector. A zero prefactor gives zero. Choose the marked row first, then select $q$ other incident rows and $t-q$ nonincident rows. Transposition exchanges $(s,j)$ and $(t,q)$. Subtract the count for the reversed parameters, using the smaller pair first. The entry 1 in the key records the marked incidence.
+
+\sub{Profiles of single vertices}
+Choose a central column and label its four incident rows. Restrict the other twelve columns to these rows, regarding each restriction as a four-bit mask. Together with the full mask of the central column they give a multiset $p$ of thirteen masks. Each bit occurs four times. Permuting the four positions is immaterial. Let $P_p$ count such centers, so $\sum P_p=13$.
+
+For \key{prof}, remove one full mask and count subsets of size $s$ of the remaining twelve positions by the degree histogram $x$ on the four bits. Write this number as $D_p(s,x)$. Equal masks in different positions remain distinct. Counting the marked column first gives
+\[
+ \sum_h T_{s,h,x}=\sum_p D_p(s,x)P_p.
+\]
+For \key{star}, a four-column subset and a row of degree four in it specify the neighborhood of that row. With $H(p)$ the histogram of the thirteen mask weights, transposition gives $h_4N_{4,h}=\sum_{H(p)=h}P_p$. For \key{starback}, additionally specify which of these four columns was appended last. The left side becomes $x_3T_{3,h,x}$. On the right, for each $p$, count the bits whose deletion gives the transition data $h,x$ and multiply by $P_p$.
+
+\newpage
+\sect{4 \quad What five columns add}
+A restriction to $k$ columns is a multiset of thirteen $k$-bit row masks, each of weight at most four. Every bit occurs four times. Treat two multisets related by a permutation of the bits as equivalent. Let $F_{k,R}$ count subsets of $k$ columns of type $R$, for $1\le k\le5$. Thus $\sum_R F_{k,R}=\bin{13}k$.
+
+\sub{Deletion and extension}
+Delete a distinguished bit from $R$. Its thirteen remaining masks give the histogram $h$ and the four masks that lost a one give the histogram $x$ of their new degrees. For \key{shape}, sum the number of deletions giving $h,x$ against $F_{k,R}$. The result is exactly $T_{k-1,h,x}$, since every pair consisting of a subset and an added column has one enlarged set.
+
+Fix a type $R$ at size $k<5$. Write $m(R',R)$ for the number of bits of $R'$ whose deletion gives type $R$. Counting extensions gives the first \key{extend} identity
+\[
+ \sum_{R'}m(R',R)F_{k+1,R'}=(13-k)F_{k,R}.
+\]
+Now fix an orbit $O$ of the rows of $R$ under its symmetries, allowing column permutations and permutations of equal rows. For each deletion above, count only rows that lost a one and lie in orbit $O$ after deletion. Denote the total over those deletions by $m_O(R',R)$. The second identity is
+\[
+ \sum_{R'}m_O(R',R)F_{k+1,R'}
+ =\left(\sum_{a\in O}(4-\wt(a))\right)F_{k,R}.
+\]
+Indeed, row $a$ has exactly $4-\wt(a)$ choices of an incident column outside the subset. The sum counts rows with multiplicity.
+
+\sub{Canonical labels and coverage}
+Sort the decimal row masks and minimize the resulting tuple over all bit permutations. Label each row by the least image of its mask among permutations attaining that minimum. Two rows have the same label precisely when a symmetry identifies them, by composing one minimizing permutation with the inverse of another. The label $-1$ denotes the unmarked identity.
+
+Starting with thirteen zeros, append a bit on every four eligible rows. Within a group of equal masks it suffices to select an initial segment, since permutations within the group preserve the parent. Every actual restriction occurs up to equivalence by induction on $k$. Retain one canonical representative through size four. At size five no further extension is needed, so repeated types may be checked more than once. The four-bit list with a full mask also covers all profiles of Section 3. This generation does not require the restrictions to admit a completion.
+
+\newpage
+\sect{5 \quad The integer check and equality}
+Collect the identities as $Ez=b_0+C e$, with $e$ selecting the cycle equation. Put the transition sums first in \key{out}, \key{edge}, \key{in}, \key{back}, \key{prof}, the marked subset or transition first in \key{star}, \key{starback}, and the enlarged pattern sums first in \key{shape}, \key{extend}. The weights file contains 4,711 key--integer pairs, with missing weights zero. Write $y$ for these integers and $L=10^{15}$.
+
+For each variable compute $r_i=Lc_i-(E^{\mathsf T}y)_i$. Within a family $G$ at fixed size, let $\ell_G$ be the smallest residual checked. The total mass $m_G$ is $\bin{13}s$ for $N$, $(13-s)\bin{13}s$ for $T$, $\bin{13}k$ for $F$, and 13 for $P$. Nonnegativity yields
+\[
+ L\per A\ \ge\ y^{\mathsf T}b_0+C y^{\mathsf T}e+\sum_G m_G\ell_G.
+\]
+This accounts for every negative residual, including errors from rounding the numerical search. Run \key{python3 -S verify.py} beside \key{weights.json} using Python 3.10 or later. The minimum residuals, in order of increasing size, are
+\begin{center}\small
+\begin{tabular}{cl}
+\toprule
+Family & Minimum residuals\\\midrule
+$N$ & $0,0,-80,-2582,-1997984,-3897681,-9536963$\\
+$T$ & $0,-74,-1056154,-2272972,-3039181,-3351740,-413736$\\
+$F$ & $0,0,-76,-397038,-1685682$\\
+$P$ & $-138178$\\\bottomrule
+\end{tabular}
+\end{center}
+The right side is $3851999908328625413+743921398305055\,C$. For $C\ge1$ this strictly exceeds $L(3852+37C/50)$, by comparison at one and of the slopes.
+
+\sub{Zero cycles}
+If $C=0$, each pair of columns lies in exactly one row since $13\bin42=\bin{13}2$. Dually every two rows meet once. This is a projective plane of order three. For uniqueness, remove a line to obtain an affine plane with four parallel classes. Two classes give grid coordinates over $\mathbb F_3$. Every line in the other classes is a permutation graph. All six permutations are affine, so these are exactly the lines of slopes $1,-1$. Restoring the points at infinity gives $\pg$.
+
+For a nonzero summand in (1), no line meets $S$ in exactly two points. Any pair in $S$ thus forces at least three points on its line. A point outside would force three further distinct outside points along the three joining lines, exceeding six. Only the empty set, singletons, collinear triples and lines contribute. Their sum is $16384-13(1024)+52(16)-13(4)=3852$. The plane exists by the usual construction from one-dimensional subspaces of $\mathbb F_3^3$ and orthogonality. $\square$
+
+{\footnotesize
+[1] D. G. Glynn, \href{https://doi.org/10.1016/j.ejc.2010.01.010}{The permanent of a square matrix}, European J. Combin. 31 (2010), 1887--1891.\\
+{[2]} Y. Lavi, \href{https://yair-lavi.com/mincs-list/conjecture-5/index.html}{Minc's list, Conjecture 5}, background and local results.\\
+{[3]} J. Wang and Q. Zhu, \href{https://hexagonmath.org/2611.01332v1}{The permanent of the complement of the projective plane of order three is minimal}, 2026.
+}
+\end{document}
