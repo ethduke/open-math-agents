@@ -23,12 +23,12 @@ def image (p : List Nat) (x : Nat) : Nat :=
   (p.zipIdx.map fun (i,j) => bit x i * 2^j).sum
 
 def tables (k : Nat) : List (Array Nat) :=
-  (List.range k).permutations.map fun p => ((List.range (2^k)).map (image p)).toArray
+  (List.range k).permutations'.map fun p => ((List.range (2^k)).map (image p)).toArray
 
-def transform (t : Array Nat) (r : Masks) := (r.map (fun x => t[x]?.getD 0)).mergeSort
+def transform (t : Array Nat) (r : Masks) := (r.map (fun x => t[x]?.getD 0)).insertionSort (· ≤ ·)
 
 def best (ts : List (Array Nat)) (r : Masks) : Masks :=
-  ts.foldl (fun a p => let z := transform p r; if z.lex a then z else a) r.mergeSort
+  ts.foldl (fun a p => let z := transform p r; if z.lex a then z else a) (r.insertionSort (· ≤ ·))
 
 def label (ts : List (Array Nat)) (r : Masks) : Masks × Array Nat :=
   let key := best ts r
@@ -37,11 +37,11 @@ def label (ts : List (Array Nat)) (r : Masks) : Masks × Array Nat :=
     ties.foldl (fun m t => min m (t[x]?.getD 0)) 32).toArray)
 
 def candidates (k : Nat) (parents : List Masks) : List Masks :=
-  parents.flatMap fun r => ((grow (2^k) r 4).map (fun z => z.mergeSort)).eraseDups
+  parents.flatMap fun r => ((grow (2^k) r 4).map (fun z => z.insertionSort (· ≤ ·))).eraseDups
 
 def reduce (k : Nat) (cs : List Masks) : List Masks :=
   let ts := tables k
-  (Std.HashSet.ofList (cs.map (best ts))).toList
+  (Std.TreeSet.ofList (cs.map (best ts))).toList
 
 def level : Nat → List Masks
   | 0 => [List.replicate 13 0]

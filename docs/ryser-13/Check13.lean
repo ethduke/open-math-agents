@@ -3,7 +3,44 @@ import Lean
 open Ryser13.Orbit
 namespace Check13
 
-abbrev Weights := Std.HashMap (String × List Int) Int
+inductive Weights where
+  | leaf
+  | node (key : List Int) (value : Int) (left right : Weights)
+  deriving Lean.ToExpr
+
+def Weights.getD (m : Weights) (k : List Int) (fallback : Int) : Int :=
+  match m with
+  | .leaf => fallback
+  | .node key v l r =>
+    match compare k key with
+    | .eq => v
+    | .lt => l.getD k fallback
+    | .gt => r.getD k fallback
+
+def balance : Nat → List (List Int × Int) → Weights
+  | 0, _ => .leaf
+  | n+1, items =>
+    let (l,r) := items.splitAt (items.length / 2)
+    match r with
+    | [] => .leaf
+    | (k,v)::rs => .node k v (balance n l) (balance n rs)
+
+def tagId : String → Int
+  | "n" => 1
+  | "out" => 2
+  | "in" => 3
+  | "edge" => 4
+  | "back" => 5
+  | "prof" => 6
+  | "sym" => 7
+  | "rect" => 8
+  | "mark" => 9
+  | "star" => 10
+  | "starback" => 11
+  | "C" => 12
+  | "shape" => 13
+  | "extend" => 14
+  | _ => 0
 
 def flat (fuel : Nat) : Lean.Json → Except String (List Int)
   | .arr a => do
@@ -13,7 +50,7 @@ def flat (fuel : Nat) : Lean.Json → Except String (List Int)
   | n => do return [← n.getInt?]
 
 def read (src : String) : Except String Weights := do
-  let mut m : Weights := {}
+  let mut m : Std.TreeMap (List Int) Int := {}
   for item in ← (← Lean.Json.parse src).getArr? do
     let #[key, v] ← item.getArr? | throw "expected pair"
     let (tag,args) ← match key with
@@ -22,12 +59,16 @@ def read (src : String) : Except String Weights := do
         let (.str tag)::tail := a.toList | throw "tag"
         pure (tag,(← tail.mapM (flat 5)).flatten)
       | _ => throw "key"
-    if m.contains (tag,args) then throw "duplicate"
-    m := m.insert (tag,args) (← v.getInt?)
+    if tagId tag == 0 then throw "unknown tag"
+    if m.contains (tagId tag :: args) then throw "duplicate"
+    m := m.insert (tagId tag :: args) (← v.getInt?)
   if m.size != 4711 then throw "weight count"
-  return m
+  let tree := balance 14 m.toList
+  for (k,v) in m.toList do
+    if tree.getD k (v+1) != v then throw "tree lookup"
+  return tree
 
-def w (m : Weights) (key : String) (l : Masks) := m.getD (key,l.map Int.ofNat) 0
+def w (m : Weights) (key : String) (l : Masks) := m.getD (tagId key :: l.map Int.ofNat) 0
 def histo (n : Nat) (r : Masks) := (List.range n).map (fun j => r.count j)
 def smaller (a i : Nat) := a % (2^i) + (a >>> (i+1)) * 2^i
 def del (r : Masks) (i : Nat) : Masks × Masks × Masks :=
@@ -36,7 +77,7 @@ def del (r : Masks) (i : Nat) : Masks × Masks × Masks :=
   (a,b,histo 5 (a.map pop) ++ histo 4 (b.map pop))
 
 def extend (m : Weights) (key : Masks) (j : Int) :=
-  m.getD ("extend",key.map Int.ofNat ++ [j]) 0
+  m.getD (tagId "extend" :: key.map Int.ofNat ++ [j]) 0
 
 def pattern (m : Weights) (k : Nat) (tabs prev : List (Array Nat)) (r : Masks) : Int :=
   let plus := if k < 5 then

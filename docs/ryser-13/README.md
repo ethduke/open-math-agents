@@ -90,10 +90,11 @@ of this directory and run the following in a shell.
 
     export LEAN_PATH="$(lake env printenv LEAN_PATH):$D"
     cd "$D"
-    for f in RyserProof Orbit Coverage MatrixCoverage Counts; do
-      lean -o "$f.olean" "$f.lean" || exit 1
+    for f in RyserProof Orbit Coverage MatrixCoverage Counts Check13 Residual TestMin Literal SmallLevels Low LevelThree UpperN Remaining; do
+      lean -j 1 -o "$f.olean" "$f.lean" || exit 1
     done
     lean --run Check13.lean weights.json
+    lean RunTest.lean
 
 `Orbit.lean` supplies the shared generators. `Check13.lean` reads the 4,711
 integer weights, recomputes all 20 minima and fails if the counts or minima
@@ -101,11 +102,39 @@ differ. The fifth stage generated 33,670 extensions and retained 5,421
 representatives. The profile check used 93 representatives. The replay
 reproduced all the minima in Section 5.
 
-**Proof boundary.** The replay is a Lean program. Its successful exit does
-not produce a proof term for the concrete inequalities. The kernel coverage
-theorems show that representatives exist. It remains to prove that the
-computed residuals are invariant under relabeling, derive the grouped
-coefficients and cycle equation from the matrix counts, and check the
-actual weighted inequalities in the kernel. The minimum theorem remains
-conditional on `System.Valid`. Uniqueness up to permutations also needs a
-formal classification argument.
+## Concrete reduction and proof boundary
+
+The most specific theorem is `Ryser13.Replay.conditional_minimum` in
+`Remaining.lean`. It uses the input in this directory. Two hypotheses remain.
+
+1. `Remaining` asks for seven concrete minima. These are T3 through T6, F4,
+   F5 and P. The Lean executable reproduces each. They still need proof terms.
+2. `Balance cert A` must hold for every eligible A. The scores of A and its
+   transpose must sum to twice the scaled permanent less the weighted
+   constants, as specified in `Residual.lean`. This requires proving that
+   representative choice preserves the residuals and justifying the grouped
+   coefficients, cycle count and cancellations. The counting lemmas in
+   RyserProof.lean are ingredients for that proof.
+
+The kernel checks the other 13 minima directly.
+
+| Family | Kernel-checked minima | Files |
+| --- | --- | --- |
+| Histograms | N0–N6 | Low.lean, UpperN.lean |
+| Transitions | T0–T2 | Low.lean |
+| Restrictions | F1–F3 | Low.lean, LevelThree.lean |
+
+`Literal.lean` constructs a closed tree of integer weights from weights.json.
+The elaborator supplies data only. When the file changes, rebuild Literal and
+its dependents. The kernel checks the constants and evaluates the indicated
+minima on the tree. LevelThree and UpperN split expensive reductions into
+smaller equalities, checking intermediate lists against their generators.
+`SmallLevels.lean` also checks the first three representative counts.
+
+`Residual.lean` sums over actual subsets, transitions, restrictions and
+centers. It proves the lower bound on the sum of scores from the minima,
+using the coverage lemmas. This route bypasses the earlier abstract
+`System.Valid` interface. `TestMin.lean` proves that a successful Boolean
+test implies all 20 minimum equalities. `RunTest.lean` evaluates that test
+as a diagnostic. Executing it supplies no proof term. Uniqueness up to
+permutations would additionally require a formal classification argument.

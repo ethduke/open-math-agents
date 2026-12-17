@@ -60,7 +60,7 @@ theorem reorder (p : r.Perm s) (hv : v ∈ grow b r n) :
     exact ⟨z,hz,h.trans g⟩
 
 theorem candidate {parents : List Masks} (hr : r ∈ parents) (hv : v ∈ grow (2^k) r 4) :
-    v.mergeSort ∈ candidates k parents := by
+    (v.insertionSort (· ≤ ·)) ∈ candidates k parents := by
   apply List.mem_flatMap.mpr
   exact ⟨r,hr,List.mem_eraseDups.mpr (List.mem_map.mpr ⟨v,hv,rfl⟩)⟩
 
@@ -153,9 +153,9 @@ theorem best_related (hr : bounded k r) : Related k r (best (tables k) r) := by
   have tr (t : Array Nat) (ht : t ∈ tables k) : Related k r (transform t r) := by
     obtain ⟨p,hp,rfl⟩ := List.mem_map.mp ht
     unfold transform
-    apply Related.trans (.cols r p (List.mem_permutations.mp hp))
+    apply Related.trans (.cols r p (List.mem_permutations'.mp hp))
     apply Related.rows
-    apply List.Perm.trans _ (List.mergeSort_perm _ _).symm
+    apply List.Perm.trans _ (List.perm_insertionSort _ _).symm
     apply List.Perm.of_eq
     apply List.map_congr_left
     intro x hx
@@ -172,7 +172,7 @@ theorem best_related (hr : bounded k r) : Related k r (best (tables k) r) := by
       split
       · exact tr t (ht t (by simp))
       · exact ha
-  exact aux _ (fun _ h => h) _ (.rows (List.mergeSort_perm _ _).symm)
+  exact aux _ (fun _ h => h) _ (.rows (List.perm_insertionSort _ _).symm)
 
 -- A raw history keeps all 13 row labels. It never sorts or removes duplicates.
 inductive Raw : Nat → Masks → Prop
@@ -188,11 +188,11 @@ theorem coverage (hk : k ≤ 5) (h : Raw k r) :
     obtain ⟨hr,s,hs,e⟩ := ih (by omega)
     obtain ⟨w,hw,q⟩ := lift hk hr e hv
     have bw := next_bound (preserved hk hr e) hw
-    have sorted : bounded (k+1) w.mergeSort :=
-      fun x hx => bw x ((List.mergeSort_perm _ _).mem_iff.mp hx)
-    refine ⟨next_bound hr hv,best (tables (k+1)) w.mergeSort,?_,
-      (q.trans (.rows (List.mergeSort_perm _ _).symm)).trans (best_related sorted)⟩
-    rw [level,reduce,Std.HashSet.mem_toList,Std.HashSet.mem_ofList,List.contains_iff_mem]
+    have sorted : bounded (k+1) (w.insertionSort (· ≤ ·)) :=
+      fun x hx => bw x ((List.perm_insertionSort _ _).mem_iff.mp hx)
+    refine ⟨next_bound hr hv,best (tables (k+1)) (w.insertionSort (· ≤ ·)),?_,
+      (q.trans (.rows (List.perm_insertionSort _ _).symm)).trans (best_related sorted)⟩
+    rw [level,reduce,Std.TreeSet.mem_toList,Std.TreeSet.mem_ofList,List.contains_iff_mem]
     exact List.mem_map.mpr ⟨_,candidate hs hw,rfl⟩
 
 end Ryser13.Orbit
