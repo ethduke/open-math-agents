@@ -90,7 +90,7 @@ of this directory and run the following in a shell.
 
     export LEAN_PATH="$(lake env printenv LEAN_PATH):$D"
     cd "$D"
-    for f in RyserProof Orbit Coverage MatrixCoverage Counts Check13 Residual TestMin Literal SmallLevels Low LevelThree UpperN Remaining; do
+    for f in RyserProof Orbit Coverage MatrixCoverage Counts Check13 Residual TestMin Literal SmallLevels Low LevelThree UpperN CycleEquation Baseline Transition3 Pieces Lemmas Combine TPart0 TPart1 TPart2 TPart3 TPart4 TPart5 TPart6 TPart7 TPart8 TPart9 TPart10 TPart11 T3 Remaining; do
       lean -j 1 -o "$f.olean" "$f.lean" || exit 1
     done
     lean --run Check13.lean weights.json
@@ -107,21 +107,18 @@ reproduced all the minima in Section 5.
 The most specific theorem is `Ryser13.Replay.conditional_minimum` in
 `Remaining.lean`. It uses the input in this directory. Two hypotheses remain.
 
-1. `Remaining` asks for seven concrete minima. These are T3 through T6, F4,
+1. `Remaining` asks for six concrete minima. These are T4 through T6, F4,
    F5 and P. The Lean executable reproduces each. They still need proof terms.
-2. `Balance cert A` must hold for every eligible A. The scores of A and its
-   transpose must sum to twice the scaled permanent less the weighted
-   constants, as specified in `Residual.lean`. This requires proving that
-   representative choice preserves the residuals and justifying the grouped
-   coefficients, cycle count and cancellations. The counting lemmas in
-   RyserProof.lean are ingredients for that proof.
+2. For every eligible A, prove `net A + net A.transpose = 0`. This is the
+   remaining weighted counting identity. It includes invariance under the
+   choice of representatives, the grouped multiplicities and cancellations.
 
-The kernel checks the other 13 minima directly.
+The kernel checks the other 14 minima directly.
 
 | Family | Kernel-checked minima | Files |
 | --- | --- | --- |
 | Histograms | N0–N6 | Low.lean, UpperN.lean |
-| Transitions | T0–T2 | Low.lean |
+| Transitions | T0–T3 | Low.lean, T3.lean and its imports |
 | Restrictions | F1–F3 | Low.lean, LevelThree.lean |
 
 `Literal.lean` constructs a closed tree of integer weights from weights.json.
@@ -131,10 +128,22 @@ minima on the tree. LevelThree and UpperN split expensive reductions into
 smaller equalities, checking intermediate lists against their generators.
 `SmallLevels.lean` also checks the first three representative counts.
 
+For T3, `Transition3.lean` first proves that the input list equals the actual
+transition generator. `Pieces.lean` generates one kernel check per entry.
+The twelve TPart modules are separate compilation units to limit peak memory
+and allow independent retries. The serial build takes several minutes.
+`Lemmas.lean`, `Combine.lean` and `T3.lean` assemble the 249 inequalities,
+verify an attaining witness and conclude the exact minimum.
+
 `Residual.lean` sums over actual subsets, transitions, restrictions and
 centers. It proves the lower bound on the sum of scores from the minima,
-using the coverage lemmas. This route bypasses the earlier abstract
-`System.Valid` interface. `TestMin.lean` proves that a successful Boolean
-test implies all 20 minimum equalities. `RunTest.lean` evaluates that test
-as a diagnostic. Executing it supplies no proof term. Uniqueness up to
-permutations would additionally require a formal classification argument.
+using the coverage lemmas. `CycleEquation.lean` identifies the two-column
+histogram statistic with the matrix's four-cycle count by double counting.
+`Baseline.lean` proves the exact decomposition of each score into the
+permanent, constant, cycle term and remaining weighted counts. This route
+bypasses the earlier abstract `System.Valid` interface.
+
+`TestMin.lean` proves that a successful Boolean test implies all 20 minimum
+equalities. `RunTest.lean` evaluates that test as a diagnostic. Executing it
+supplies no proof term. Uniqueness up to permutations would additionally
+require a formal classification argument.
