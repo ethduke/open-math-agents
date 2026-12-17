@@ -23,13 +23,13 @@ theorem support_iff {S : Sub} (hs : S.card = 4) (i : I) :
 def freq (A : Mat) (S : Sub) := (univ.filter fun i => neighbors A.transpose i = S).card
 
 include ha in
-theorem fourth {S : Sub} (hs : S.card = 4) : (H A (flags S))[4]! = freq A S := by
+theorem support_fourth {S : Sub} (hs : S.card = 4) : (H A (flags S))[4]! = freq A S := by
   unfold H
   rw [getElem!_pos _ 4 (by simp),List.getElem_map,List.getElem_range]
   simp only [hist,support_iff ha hs,freq]
 
 include ha in
-theorem third {S : Sub} (hs : S.card = 4) {b : I} (hb : b ∈ S) :
+theorem support_third {S : Sub} (hs : S.card = 4) {b : I} (hb : b ∈ S) :
     (X A (S.erase b) b)[3]! = freq A S := by
   unfold X
   rw [getElem!_pos _ 3 (by simp),List.getElem_map,List.getElem_range]
@@ -66,10 +66,10 @@ theorem star_total : (∑ S ∈ sets 4, directStar A S) + bill (retro A) 3 = rew
   apply sum_congr rfl
   intro S hs
   have h := (in_sets _ _).mp hs
-  rw [directStar,fourth ha h,both,mul_add,mul_sum]
+  rw [directStar,support_fourth ha h,both,mul_add,mul_sum]
   congr 1
   apply sum_congr rfl
   intro b hb
   unfold retro
-  rw [third ha h hb]
+  rw [support_third ha h hb]
   rfl
