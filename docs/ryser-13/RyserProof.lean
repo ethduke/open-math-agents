@@ -337,6 +337,65 @@ theorem objective {A : Mat} (ha : Lambda A 4) :
   simp_rw [← hist_coeff ha]
   exact small_sum ha
 
+def overlap (A : Mat) (i j : I) : ℕ := ∑ a, A i a * A j a
+
+-- Choose the two distinct rows in increasing order, then two common columns.
+def cycles (A : Mat) : ℕ :=
+  ∑ i, ∑ j : I with i < j, (overlap A i j).choose 2
+
+theorem overlap_self {A : Mat} (ha : Lambda A 4) (i : I) : overlap A i i = 4 := by
+  rw [← ha.2.1 i]
+  apply sum_congr rfl
+  intro a _
+  rcases ha.1 i a with h|h <;> simp [h]
+
+theorem overlap_rest {A : Mat} (ha : Lambda A 4) (i : I) :
+    ∑ j ∈ univ.erase i, overlap A i j = 12 := by
+  have h : ∑ j, overlap A i j = 16 := by
+    unfold overlap
+    rw [sum_comm]
+    simp_rw [← mul_sum,ha.2.2,← sum_mul,ha.2.1]
+    rfl
+  have t := sum_erase_add univ (overlap A i) (mem_univ i)
+  rw [h,overlap_self ha] at t
+  omega
+
+theorem design_iff {A : Mat} (ha : Lambda A 4) : IsDesign A 4 1 ↔ cycles A = 0 := by
+  have z : cycles A = 0 ↔ ∀ i j : I, i < j → overlap A i j < 2 := by
+    simp [cycles,Nat.choose_eq_zero_iff]
+  rw [z]
+  constructor
+  · intro hd i j hij
+    have h := congrArg (fun M : Mat => M i j) hd.2
+    simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.of_apply, smul_eq_mul] at h
+    simp [Matrix.mul_apply, ne_of_lt hij] at h
+    unfold overlap
+    omega
+  · intro h
+    have bound (i j : I) (hne : j ≠ i) : overlap A i j ≤ 1 := by
+      rcases lt_or_gt_of_ne hne with q|q
+      · have t := h j i q
+        have sym : overlap A i j = overlap A j i := by
+          unfold overlap
+          apply sum_congr rfl
+          intro a _
+          exact Nat.mul_comm _ _
+        omega
+      · exact Nat.le_of_lt_succ (h i j q)
+    refine ⟨ha, Matrix.ext fun i j => ?_⟩
+    simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.of_apply, smul_eq_mul]
+    by_cases e : i = j
+    · subst j
+      have t := overlap_self ha i
+      simpa [Matrix.mul_apply,overlap] using t
+    · have eq : (∑ b ∈ univ.erase i, overlap A i b) =
+          ∑ _b ∈ univ.erase i, (1 : ℕ) := by
+        rw [overlap_rest ha]
+        simp
+      have t := (sum_eq_sum_iff_of_le (fun b hb => bound i b (mem_erase.mp hb).1)).mp eq j
+        (mem_erase.mpr ⟨Ne.symm e,mem_univ _⟩)
+      simpa [Matrix.mul_apply,Matrix.one_apply,e,overlap] using t
+
 -- The verifier reports one minimum for each of twenty families.
 -- Use twice the averaged variables, so that no rationals are needed.
 abbrev GroupId := Fin 20
@@ -363,7 +422,6 @@ structure System (V E : Type) [Fintype V] [Fintype E] where
   entry : E → V → ℤ
   rhs : E → ℤ
   weight : E → ℤ
-  cycles : ℕ
   count : V → ℤ
 
 namespace System
@@ -376,11 +434,11 @@ structure Valid (A : Mat) : Prop where
   totals : ∀ g, ∑ v with d.family v = g, d.count v = 2 * mass g
   permanent : ∑ v, d.objective v * d.count v = 2 * (per A : ℤ)
   rows : ∀ e, ∑ v, d.entry e v * d.count v = d.rhs e
-  constant : ∑ e, d.weight e * d.rhs e = 2 * (base + slope * d.cycles)
+  constant : ∑ e, d.weight e * d.rhs e = 2 * (base + slope * (cycles A))
   minima : ∀ v, floorR (d.family v) ≤ d.residual v
 
 theorem bound {A : Mat} (h : d.Valid A) :
-    3851999908328625413 + 743921398305055 * (d.cycles : ℤ) ≤
+    3851999908328625413 + 743921398305055 * ((cycles A) : ℤ) ≤
       1000000000000000 * (per A : ℤ) := by
   have lower : (∑ g, (2 * mass g) * floorR g) ≤ ∑ v, d.residual v * d.count v := by
     rw [← sum_fiberwise univ d.family (fun v => d.residual v * d.count v)]
@@ -392,7 +450,7 @@ theorem bound {A : Mat} (h : d.Valid A) :
     rw [← (mem_filter.mp hv).2, mul_comm (d.count v)]
     exact mul_le_mul_of_nonneg_right (h.minima v) (h.nonneg v)
   have eq : (∑ v, d.residual v * d.count v) =
-      scale * (2 * (per A : ℤ)) - 2 * (base + slope * d.cycles) := by
+      scale * (2 * (per A : ℤ)) - 2 * (base + slope * (cycles A)) := by
     simp only [residual, sub_mul, sum_sub_distrib, sum_mul, mul_assoc]
     rw [← mul_sum, h.permanent, sum_comm]
     simp_rw [← mul_sum,h.rows]
@@ -415,9 +473,18 @@ theorem minimum_of_certificate {A : Mat} {V E : Type} [Fintype V] [Fintype E]
   omega
 
 theorem gap_of_certificate {A : Mat} {V E : Type} [Fintype V] [Fintype E]
-    (d : System V E) (h : d.Valid A) (pos : 0 < d.cycles) :
-    50 * 3852 + 37 * d.cycles < 50 * per A := by
+    (d : System V E) (h : d.Valid A) (pos : 0 < (cycles A)) :
+    50 * 3852 + 37 * (cycles A) < 50 * per A := by
   have := d.bound h
+  omega
+
+theorem minimizer_is_design {A : Mat} {V E : Type} [Fintype V] [Fintype E]
+    (ha : Lambda A 4) (d : System V E) (h : d.Valid A) (hle : per A ≤ per plane) :
+    IsDesign A 4 1 := by
+  rw [design_iff ha]
+  rw [plane_per] at hle
+  by_contra hn
+  have := gap_of_certificate d h (Nat.pos_of_ne_zero hn)
   omega
 
 -- The remaining hypothesis requires the actual local counting system.
@@ -431,3 +498,5 @@ end Ryser13
 #print axioms Ryser13.small_sum
 #print axioms Ryser13.ryser_of_certificate
 #print axioms Ryser13.objective
+#print axioms Ryser13.design_iff
+#print axioms Ryser13.minimizer_is_design

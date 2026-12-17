@@ -62,6 +62,7 @@ statement so that checking the file does not require importing any open problem.
 * `objective` proves the degree-histogram formula on sets of size at most
   six. `deletion`, `middle`, `weighted_edges`, `weighted_back` and
   `marked_swap` prove counting identities before grouping by symmetry.
+* `design_iff` proves that zero cycles is equivalent to the design identity for eligible matrices. The cycle count sums the number of pairs of common columns over strictly increasing row pairs. `minimizer_is_design` uses the certificate hypothesis to rule out every non-design.
 * `System.bound` proves the dual bound for any system satisfying
   `System.Valid`. It checks the arithmetic of all 20 mass corrections.
   Integrality already implies the lower bound 3852 even at zero cycles.
@@ -71,5 +72,5 @@ The missing step is an explicit construction of the system and a proof of
 `System.Valid` for every eligible matrix. In particular Lean has yet to
 connect the profiles, shape and orbit multiplicities to the grouped equations,
 check coverage and all residual inequalities using the 4,711 weights, and
-identify the system's cycle parameter with the matrix statistic. The Python
+match the cycle equation to the row-pair count. The Python
 checker remains necessary. Uniqueness also requires a separate formal proof.
