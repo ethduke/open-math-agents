@@ -90,7 +90,7 @@ of this directory and run the following in a shell.
 
     export LEAN_PATH="$(lake env printenv LEAN_PATH):$D"
     cd "$D"
-    for f in RyserProof Orbit Coverage MatrixCoverage Counts Check13 Residual TestMin Literal SmallLevels Low LevelThree UpperN CycleEquation Baseline Transition3 Pieces Lemmas Combine TPart0 TPart1 TPart2 TPart3 TPart4 TPart5 TPart6 TPart7 TPart8 TPart9 TPart10 TPart11 T3 Remaining; do
+    for f in RyserProof Orbit Coverage MatrixCoverage Counts Check13 Residual TestMin Literal SmallLevels Low LevelThree UpperN CycleEquation Baseline Transition3 Pieces Lemmas Combine TPart0 TPart1 TPart2 TPart3 TPart4 TPart5 TPart6 TPart7 TPart8 TPart9 TPart10 TPart11 T3 Blocks FourthData Parents0 Parents1 Parents2 Parents3 Parents4 Parents5 Merge4 ShapeBound Shapes0 Shapes1 Shapes2 ProfData Profile0 Profile1 Profile2 Assemble4 Min4 Remaining; do
       lean -j 1 -o "$f.olean" "$f.lean" || exit 1
     done
     lean --run Check13.lean weights.json
@@ -107,19 +107,19 @@ reproduced all the minima in Section 5.
 The most specific theorem is `Ryser13.Replay.conditional_minimum` in
 `Remaining.lean`. It uses the input in this directory. Two hypotheses remain.
 
-1. `Remaining` asks for six concrete minima. These are T4 through T6, F4,
-   F5 and P. The Lean executable reproduces each. They still need proof terms.
+1. `Remaining` asks for four concrete minima. These are T4 through T6 and F5. The Lean executable reproduces each. They still need proof terms.
 2. For every eligible A, prove `net A + net A.transpose = 0`. This is the
    remaining weighted counting identity. It includes invariance under the
    choice of representatives, the grouped multiplicities and cancellations.
 
-The kernel checks the other 14 minima directly.
+The kernel checks the other 16 minima directly.
 
 | Family | Kernel-checked minima | Files |
 | --- | --- | --- |
 | Histograms | N0–N6 | Low.lean, UpperN.lean |
 | Transitions | T0–T3 | Low.lean, T3.lean and its imports |
-| Restrictions | F1–F3 | Low.lean, LevelThree.lean |
+| Restrictions | F1–F4 | Low.lean, LevelThree.lean, Min4.lean |
+| Profiles | P | Min4.lean |
 
 `Literal.lean` constructs a closed tree of integer weights from weights.json.
 The elaborator supplies data only. When the file changes, rebuild Literal and
@@ -147,3 +147,11 @@ bypasses the earlier abstract `System.Valid` interface.
 equalities. `RunTest.lean` evaluates that test as a diagnostic. Executing it
 supplies no proof term. Uniqueness up to permutations would additionally
 require a formal classification argument.
+
+
+The four-column proof splits by the 30 three-column representatives.
+Blocks and the Parents modules compute the extensions. Merge4 proves that
+deduplicating the combined outputs yields precisely the list used in Min4.
+The Shapes modules check 326 residuals in batches of five. The Profile
+modules check each of the 93 full-mask profiles individually. Assemble4 and
+Min4 combine the inequalities and verify witnesses for both exact minima.

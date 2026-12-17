@@ -1,3 +1,4 @@
+import Min4
 import Baseline
 import T3
 import Low
@@ -7,12 +8,11 @@ namespace Ryser13.Replay
 open Orbit Check13
 
 -- Every residual inequality in a family is covered by its minimum.
--- These seven minima have only been evaluated by the executable.
+-- These four minima have only been evaluated by the executable.
 structure Remaining : Prop where
   T : ∀ s, 4 ≤ s → s ≤ 6 →
     ((transitions s).map (fun p => step cert s p.1 p.2)).min? = some (tf s)
-  F : ∀ k, 4 ≤ k → k ≤ 5 → ((level k).map (shape cert k)).min? = some (ff k)
-  P : (profiles.map (profile cert)).min? = some (-138178)
+  F : ((level 5).map (shape cert 5)).min? = some (ff 5)
 
 theorem assemble (rem : Remaining) : Minima cert := by
   constructor
@@ -38,8 +38,10 @@ theorem assemble (rem : Remaining) : Minima cert := by
     · exact lowF1
     · exact lowF2
     · exact shape3
-    · exact rem.F k h hk
-  · exact rem.P
+    · rcases (show k = 4 ∨ k = 5 by omega) with rfl|rfl
+      · exact f4
+      · exact rem.F
+  · exact profile_min
 
 theorem conditional_minimum (rem : Remaining) (eq : ∀ A, Lambda A 4 → net A + net A.transpose = 0) :
     ∃ D : Mat, IsDesign D 4 1 ∧ ∀ A : Mat, Lambda A 4 → per D ≤ per A :=
