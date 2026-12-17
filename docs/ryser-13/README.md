@@ -2,7 +2,7 @@
 
 Computer-assisted proof draft for review, prepared with OpenAI Codex.
 This covers a single parameter triple of the [Left to Solve problem](https://lefttosolve.com/p/minc-ryser-design-minimum-permanent).
-The general conjecture remains open. The argument has no Lean formalization or external peer review.
+The general conjecture remains open. The Lean formalization is partial. External peer review is pending.
 
 For **every** binary 13 by 13 matrix with row and column sums four, let $C$ count
 all-one two-by-two submatrices, with each pair of rows and columns unordered.
@@ -47,3 +47,29 @@ Section 5 combines the residuals. Expected lower bound on $10^{15}\operatorname{
 
 This gives the strict inequality for every positive integer C. The zero-cycle
 case uses a separate incidence argument and an exact evaluation in Section 5.
+
+## Lean verification so far
+
+Run `lake env lean docs/ryser-13/RyserProof.lean` from a Mathlib project
+containing this directory, or pass the absolute file path. Tested with
+Lean 4.33.1 and the corresponding local Left to Solve Mathlib environment.
+The standalone namespace copies the four definitions from the upstream
+statement so that checking the file does not require importing any open problem.
+
+* `design` and `plane_per` prove that the cyclic difference set {0,1,3,9}
+  gives a design with permanent 3852. The evaluated sign tree uses kernel
+  reduction. The full permutation sum is connected to it by `glynn`.
+* `objective` proves the degree-histogram formula on sets of size at most
+  six. `deletion`, `middle`, `weighted_edges`, `weighted_back` and
+  `marked_swap` prove counting identities before grouping by symmetry.
+* `System.bound` proves the dual bound for any system satisfying
+  `System.Valid`. It checks the arithmetic of all 20 mass corrections.
+  Integrality already implies the lower bound 3852 even at zero cycles.
+  `ryser_of_certificate` is **conditional**.
+
+The missing step is an explicit construction of the system and a proof of
+`System.Valid` for every eligible matrix. In particular Lean has yet to
+connect the profiles, shape and orbit multiplicities to the grouped equations,
+check coverage and all residual inequalities using the 4,711 weights, and
+identify the system's cycle parameter with the matrix statistic. The Python
+checker remains necessary. Uniqueness also requires a separate formal proof.
