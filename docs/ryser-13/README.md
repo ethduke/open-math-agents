@@ -2,11 +2,11 @@
 
 Computer-assisted proof draft for review, prepared with OpenAI Codex.
 This covers a single parameter triple of the [Left to Solve problem](https://lefttosolve.com/p/minc-ryser-design-minimum-permanent).
-The general conjecture remains open. The Lean formalization is partial. External peer review is pending.
+The general conjecture remains open. The minimum, quantitative bound and equality case have standalone Lean proofs. External peer review is pending.
 
 For **every** binary 13 by 13 matrix with row and column sums four, let $C$ count
 all-one two-by-two submatrices, with each pair of rows and columns unordered.
-The proposed bound is
+The bound is
 
 $$\operatorname{per}(A)\ge 3852+37C/50.$$
 
@@ -48,10 +48,9 @@ Section 5 combines the residuals. Expected lower bound on $10^{15}\operatorname{
 This gives the strict inequality for every positive integer C. The zero-cycle
 case uses a separate incidence argument and an exact evaluation in Section 5.
 
-## Lean verification so far
+## Lean verification
 
-Run `lake env lean docs/ryser-13/RyserProof.lean` from a Mathlib project
-containing this directory, or pass the absolute file path. Tested with
+The final results are in `Finished.lean`. The full build below was tested with
 Lean 4.33.1 and the corresponding local Left to Solve Mathlib environment.
 The standalone namespace copies the four definitions from the upstream
 statement so that checking the file does not require importing any open problem.
@@ -66,7 +65,8 @@ statement so that checking the file does not require importing any open problem.
 * `System.bound` proves the dual bound for any system satisfying
   `System.Valid`. It checks the arithmetic of all 20 mass corrections.
   Integrality already implies the lower bound 3852 even at zero cycles.
-  `ryser_of_certificate` is **conditional**.
+  The final proof uses the concrete score identity and does not require
+  the abstract system as an input.
 
 ## Enumeration and certificate replay in Lean
 
@@ -84,15 +84,16 @@ executable, Python, or an external pattern list.
   `profile_coverage`. The latter applies the orbit theorem to the transpose
   and shows that the distinguished full mask survives relabeling.
 
-To replay, use a Mathlib environment with this directory on LEAN_PATH.
+Run the build from a clean copy. It writes compiled Lean files next to the source files. To replay, use a Mathlib environment with this directory on LEAN_PATH.
 For example, from a compatible Mathlib project set D to the absolute path
 of this directory and run the following in a shell.
 
     export LEAN_PATH="$(lake env printenv LEAN_PATH):$D"
     cd "$D"
-    for f in RyserProof Orbit Coverage MatrixCoverage Counts Check13 Residual TestMin Literal SmallLevels Low LevelThree UpperN CycleEquation Baseline Transition3 Pieces Lemmas Combine TPart0 TPart1 TPart2 TPart3 TPart4 TPart5 TPart6 TPart7 TPart8 TPart9 TPart10 TPart11 T3 Blocks FourthData Parents0 Parents1 Parents2 Parents3 Parents4 Parents5 Merge4 ShapeBound Shapes0 Shapes1 Shapes2 ProfData Profile0 Profile1 Profile2 Assemble4 Min4 Shift Flows Net Selections Rectangles Marked MarkSum RectCancel LargeT List4 T4Proof LPart0 LPart1 LPart2 LPart3 LPart4 LPart5 LPart6 LPart7 LPart8 LPart9 LPart10 LPart11 LPart12 LPart13 LPart14 LPart15 LPart16 LPart17 T4 Bits Bits2 View Drop Canon Invariant Extension ShapeCancel Subs ProfileSum Stars Cancellation LargeFive ListFive T5Proof FivePart0 FivePart1 FivePart2 FivePart3 FivePart4 FivePart5 FivePart6 FivePart7 FivePart8 FivePart9 FivePart10 FivePart11A FivePart11B FivePart11 FivePart12A FivePart12B FivePart12 FivePart13 FivePart14A FivePart14B FivePart14 FivePart15A FivePart15B FivePart15 FivePart16 FivePart17A FivePart17B FivePart17 T5 Latin Frame Unique Sharp Remaining; do
-      lean -j 1 -o "$f.olean" "$f.lean" || exit 1
-    done
+    sh build.sh
+
+Run the following optional executable diagnostics separately.
+
     lean --run Check13.lean weights.json
     lean RunTest.lean
 
@@ -102,20 +103,29 @@ differ. The fifth stage generated 33,670 extensions and retained 5,421
 representatives. The profile check used 93 representatives. The replay
 reproduced all the minima in Section 5.
 
-## Concrete reduction and proof boundary
+## Main theorems
 
-The most specific theorem is `Ryser13.Replay.conditional_minimum` in
-`Remaining.lean`. It uses the input in this directory. Only the following finite checks remain.
+The entry point is `Ryser13.Replay.ryser_13_4_1` in Finished.lean.
+It proves the design minimum over every matrix in `Lambda A 4`, with no
+certificate hypothesis. The file also proves the following results.
 
-`Remaining` asks for two concrete minima. These are T6 and F5. The Lean executable reproduces each. They still need proof terms.
+* `minimum_iff_design` gives the lower bound 3852, with equality exactly
+  for designs. `minimum_iff_plane` gives the equivalent characterization
+  by independent row and column permutations of the explicit plane.
+* `sharp_13_4_1` gives the integer inequality
+  $50\operatorname{per}(A) \ge 50 \cdot 3852 + 37C$ and characterizes equality.
+* `all_checks` verifies all 20 minima. `cancellation` proves the weighted
+  identity independently of them.
 
-The kernel checks the other 18 minima directly.
+The kernel reports only `propext`, `Classical.choice` and `Quot.sound` for
+the final results. Remaining.lean records an intermediate reduction used
+during development. Its two checks are discharged in T6 and F5.
 
 | Family | Kernel-checked minima | Files |
 | --- | --- | --- |
 | Histograms | N0–N6 | Low.lean, UpperN.lean |
-| Transitions | T0–T5 | Low.lean, T3.lean, T4.lean, T5.lean and its imports |
-| Restrictions | F1–F4 | Low.lean, LevelThree.lean, Min4.lean |
+| Transitions | T0–T6 | Low.lean, T3.lean, T4.lean, T5.lean, T6.lean and their imports |
+| Restrictions | F1–F5 | Low.lean, LevelThree.lean, Min4.lean, F5.lean |
 | Profiles | P | Min4.lean |
 
 `Literal.lean` constructs a closed tree of integer weights from weights.json.
@@ -182,7 +192,7 @@ deletions. The only terms left in one orientation are the difference between
 the full support rewards for the transpose and those for the original matrix.
 They cancel on adding the two orientations.
 
-## Five-column transitions and equality
+## Transitions and equality
 
 T5 checks the 1,187 transition inputs, including a witness attaining the
 minimum. The FivePart files split these computations into independent
@@ -197,5 +207,27 @@ the same incidence relation for every design. The theorem
 permutations. `per_eq` proves invariance of the permanent under them.
 
 Sharp derives the quantitative bound and equality case from the minima.
-`Ryser13.Replay.conditional_sharp` in Remaining.lean uses the same two
-remaining checks as the minimum theorem.
+Finished.lean applies Sharp to the concrete checks.
+
+## The last two finite checks
+
+T6 proves the lower bound for each of the 1,367 transitions and checks a
+witness. F5 proves the exact minimum over the original `level 5`, including
+a witness for −1,685,682. The expensive checks are divided into independent
+files. A sequential replay can take several hours. Keep the working directory
+fixed so that Lean can read both weights.json and five.txt.
+
+Thin chooses one ordering of equal input masks when adding a column.
+`thin_cover` and `thin_sound` prove both directions of this reduction up to
+row order. AnyShape proves that the cost is invariant under relabeling for
+all bounded lists of 13 masks, without assuming a completion to a regular
+matrix. Routes checks the 326 lists of extensions. Each hint encodes an index
+of a checked row and one of the 120 column permutations. The kernel verifies
+that applying that permutation and sorting actually produces that row.
+
+The first 5,421 lines of five.txt supply the proposed rows. The next 326
+supply permutation hints in parent order. FiveRows and the FiveA modules
+prove the inequalities for every proposed row. The MapFive modules verify
+all routes. The proof uses neither uniqueness nor completeness of the rows
+as an assumption. To regenerate the hints after building Thin, run
+`lean Generate5.lean` in a scratch copy. The generator is optional.
